@@ -1,0 +1,1088 @@
+# 🤖 Copilot CLI Session
+
+> [!NOTE]
+> - **Session ID:** `8a65d16d-6c46-444a-ae25-4fac3c2e8a1c`  
+> - **Started:** 4/13/2026, 5:42:15 AM  
+> - **Duration:** 1m 35s  
+> - **Exported:** 4/13/2026, 5:43:50 AM  
+
+---
+
+<sub>⏱️ 1s</sub>
+
+### 👤 User
+
+Read the file /tmp/prompt_370a58a0.txt for your full task instructions. Follow them precisely.
+
+---
+
+<sub>⏱️ 9s</sub>
+
+### 💬 Copilot
+
+I’m pulling in the task brief and repo context now so I can make the requested change directly.
+
+---
+
+<sub>⏱️ 9s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/prompt_370a58a0.txt.**
+
+/tmp/prompt_370a58a0.txt
+
+<details>
+<summary>52 lines</summary>
+
+````
+1. You are an expert software engineer working in a repository to fix a reported issue.
+2. 
+3. Your task is to read the issue description, inspect the relevant code and tests, and implement the smallest correct patch.
+4. 
+5. ## Repository
+6. - Repo: encode/httpx
+7. - Local repo: /tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo  (read & edit files here)
+8. - Docker container: bugbash-6b4a066d  (test here, repo mounted at /repo)
+9. 
+10. ## Problem Statement
+11. After upgrading to the latest version of httpx, I'm getting an inconsistency in the package's public API surface. When I try to inspect what's available via `httpx.__all__`, I notice it doesn't match what's actually accessible from the `httpx` namespace. Specifically, there seem to be names that I can access as `httpx.<something>` that aren't listed in `__all__`.
+12. 
+13. I noticed this because I have a script that audits imported packages by comparing `dir(module)` / `vars(module)` with `module.__all__` to generate documentation, and it started flagging httpx as having undeclared public symbols.
+14. 
+15. I'm on Python 3.9, httpx 0.28.x. Not sure if this is a packaging issue or something introduced in a recent update. Could it be that a new utility was added somewhere but the top-level package manifest wasn't updated? Or maybe it's some import machinery thing I'm not understanding.
+16. 
+17. It's not breaking my actual HTTP requests, but it feels like the package metadata is out of sync, which could cause issues for tooling that relies on `__all__` being accurate (like linters, autocomplete engines, or documentation generators).
+18. 
+19. Has anyone else noticed this? Is `__all__` supposed to be a complete listing of the public API?
+20. 
+21. ## Setup (if needed)
+22. ```bash
+23. docker exec bugbash-6b4a066d bash -c "cd /repo && pip install -e ."
+24. ```
+25. 
+26. ## Testing
+27. Files are bind-mounted — edits in /tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo are immediately visible
+28. in the container. No sync step is needed.
+29. ```bash
+30. docker exec bugbash-6b4a066d bash -c "cd /repo && python3 -m pytest tests/test_exported_members.py::test_all_imports_are_exported tests/test_timeouts.py::test_write_timeout[trio] -xvs"
+31. ```
+32. 
+33. ## Workflow
+34. 1. **Explore**: Read and explore the local repo at /tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo.
+35. 2. **Root Cause**: Analyze the problem statement to identify the root cause.
+36. 3. **Write a Verification Test**: Write a small focused test that reproduces the bug.
+37.    - The test should FAIL on the current code and PASS after your fix.
+38.    - Run the test to confirm it fails.
+39. 4. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo.
+40. 5. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+41.    docker exec bugbash-6b4a066d bash -c "cd /repo && python3 -m pytest tests/test_exported_members.py::test_all_imports_are_exported tests/test_timeouts.py::test_write_timeout[trio] -xvs"
+42. 6. **Iterate** until all tests pass.
+43. 7. **Remove Your Verification Test**: Revert ALL test changes.
+44.    Use `git checkout -- <test_file>` in /tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo to revert each test file.
+45. 8. **Final Patch**: Run `cd /tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo && git diff` to output the final patch
+46.    (bug fix only, no test additions).
+47. 
+48. IMPORTANT:
+49. - Only modify files necessary to fix the bug.
+50. - The verification test is for development only — remove it before the final patch.
+51. - Ensure ALL existing tests still pass.
+52.
+````
+
+</details>
+
+
+---
+
+<sub>⏱️ 10s</sub>
+
+### ✅ `bash`
+
+**Check repo status and deps image**
+
+$ git --no-pager status --short && echo '---' && printf '%s' "$DEPS_IMAGE"
+
+```
+?? final_prompt.txt
+---
+<exited with exit code 0>
+```
+
+
+---
+
+<sub>⏱️ 19s</sub>
+
+### 💬 Copilot
+
+I’ve confirmed the issue target; now I’m tracing the export surface and reproducing it against the current code.
+
+---
+
+<sub>⏱️ 19s</sub>
+
+### ✅ `rg`
+
+**/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx**
+
+<details>
+<summary>Arguments</summary>
+
+```json
+{
+  "pattern": "__all__|from \\.|URLTypes|create_ssl_context",
+  "path": "/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx",
+  "output_mode": "content",
+  "-n": true,
+  "head_limit": 200
+}
+```
+
+</details>
+
+<details>
+<summary>110 lines</summary>
+
+```
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_config.py:6:from ._models import Headers
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_config.py:7:from ._types import CertTypes, HeaderTypes, TimeoutTypes
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_config.py:8:from ._urls import URL
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_config.py:13:__all__ = ["Limits", "Proxy", "Timeout", "create_ssl_context"]
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_config.py:23:def create_ssl_context(
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_models.py:13:from ._content import ByteStream, UnattachedStream, encode_request, encode_response
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_models.py:14:from ._decoders import (
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_models.py:24:from ._exceptions import (
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_models.py:33:from ._multipart import get_multipart_boundary_from_content_type
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_models.py:34:from ._status_codes import codes
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_models.py:35:from ._types import (
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_models.py:48:from ._urls import URL
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_models.py:49:from ._utils import to_bytes_or_str, to_str
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_models.py:51:__all__ = ["Cookies", "Headers", "Request", "Response"]
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/__init__.py:1:from .__version__ import __description__, __title__, __version__
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/__init__.py:2:from ._api import *
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/__init__.py:3:from ._auth import *
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/__init__.py:4:from ._client import *
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/__init__.py:5:from ._config import *
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/__init__.py:6:from ._content import *
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/__init__.py:7:from ._exceptions import *
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/__init__.py:8:from ._models import *
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/__init__.py:9:from ._status_codes import *
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/__init__.py:10:from ._transports import *
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/__init__.py:11:from ._types import *
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/__init__.py:12:from ._urls import *
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/__init__.py:15:    from ._main import main
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/__init__.py:29:__all__ = [
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/__init__.py:49:    "create_ssl_context",
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/__init__.py:104:for __name in __all__:
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_urls.py:8:from ._types import QueryParamTypes
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_urls.py:9:from ._urlparse import urlparse
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_urls.py:10:from ._utils import primitive_value_to_str
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_urls.py:12:__all__ = ["URL", "QueryParams"]
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_content.py:16:from ._exceptions import StreamClosed, StreamConsumed
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_content.py:17:from ._multipart import MultipartStream
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_content.py:18:from ._types import (
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_content.py:26:from ._utils import peek_filelike_length, primitive_value_to_str
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_content.py:28:__all__ = ["ByteStream"]
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_utils.py:9:from ._types import PrimitiveData
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_utils.py:12:    from ._urls import URL
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_utils.py:163:        from ._urls import URL
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_decoders.py:14:from ._exceptions import DecodingError
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_client.py:12:from .__version__ import __version__
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_client.py:13:from ._auth import Auth, BasicAuth, FunctionAuth
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_client.py:14:from ._config import (
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_client.py:22:from ._decoders import SUPPORTED_DECODERS
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_client.py:23:from ._exceptions import (
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_client.py:29:from ._models import Cookies, Headers, Request, Response
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_client.py:30:from ._status_codes import codes
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_client.py:31:from ._transports.base import AsyncBaseTransport, BaseTransport
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_client.py:32:from ._transports.default import AsyncHTTPTransport, HTTPTransport
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_client.py:33:from ._types import (
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_client.py:48:from ._urls import URL, QueryParams
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_client.py:49:from ._utils import URLPattern, get_environment_proxies
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_client.py:54:__all__ = ["USE_CLIENT_DEFAULT", "AsyncClient", "Client"]
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_types.py:25:    from ._auth import Auth  # noqa: F401
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_types.py:26:    from ._config import Proxy, Timeout  # noqa: F401
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_types.py:27:    from ._models import Cookies, Headers, Request  # noqa: F401
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_types.py:28:    from ._urls import URL, QueryParams  # noqa: F401
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_types.py:33:URLTypes = Union["URL", str]
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_types.py:89:__all__ = ["AsyncByteStream", "SyncByteStream"]
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_multipart.py:10:from ._types import (
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_multipart.py:18:from ._utils import (
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_status_codes.py:5:__all__ = ["codes"]
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_main.py:17:from ._client import Client
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_main.py:18:from ._exceptions import RequestError
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_main.py:19:from ._models import Response
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_main.py:20:from ._status_codes import codes
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_exceptions.py:40:    from ._models import Request, Response  # pragma: no cover
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_exceptions.py:42:__all__ = [
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_urlparse.py:27:from ._exceptions import InvalidURL
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_auth.py:11:from ._exceptions import ProtocolError
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_auth.py:12:from ._models import Cookies, Request, Response
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_auth.py:13:from ._utils import to_bytes, to_str, unquote
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_auth.py:19:__all__ = ["Auth", "BasicAuth", "DigestAuth", "FunctionAuth", "NetRCAuth"]
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_transports/__init__.py:1:from .asgi import *
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_transports/__init__.py:2:from .base import *
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_transports/__init__.py:3:from .default import *
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_transports/__init__.py:4:from .mock import *
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_transports/__init__.py:5:from .wsgi import *
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_transports/__init__.py:7:__all__ = [
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_api.py:6:from ._client import Client
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_api.py:7:from ._config import DEFAULT_TIMEOUT_CONFIG
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_api.py:8:from ._models import Response
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_api.py:9:from ._types import (
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_api.py:21:from ._urls import URL
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_api.py:54:__all__ = [
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_transports/mock.py:5:from .._models import Request, Response
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_transports/mock.py:6:from .base import AsyncBaseTransport, BaseTransport
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_transports/mock.py:12:__all__ = ["MockTransport"]
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_transports/asgi.py:5:from .._models import Request, Response
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_transports/asgi.py:6:from .._types import AsyncByteStream
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_transports/asgi.py:7:from .base import AsyncBaseTransport
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_transports/asgi.py:26:__all__ = ["ASGITransport"]
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_transports/default.py:38:from .._config import DEFAULT_LIMITS, Limits, Proxy, create_ssl_context
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_transports/default.py:39:from .._exceptions import (
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_transports/default.py:55:from .._models import Request, Response
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_transports/default.py:56:from .._types import AsyncByteStream, CertTypes, ProxyTypes, SyncByteStream
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_transports/default.py:57:from .._urls import URL
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_transports/default.py:58:from .base import AsyncBaseTransport, BaseTransport
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_transports/default.py:69:__all__ = ["AsyncHTTPTransport", "HTTPTransport"]
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_transports/default.py:153:        ssl_context = create_ssl_context(verify=verify, cert=cert, trust_env=trust_env)
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_transports/default.py:297:        ssl_context = create_ssl_context(verify=verify, cert=cert, trust_env=trust_env)
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_transports/wsgi.py:8:from .._models import Request, Response
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_transports/wsgi.py:9:from .._types import SyncByteStream
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_transports/wsgi.py:10:from .base import BaseTransport
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_transports/wsgi.py:19:__all__ = ["WSGITransport"]
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_transports/base.py:6:from .._models import Request, Response
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_transports/base.py:11:__all__ = ["AsyncBaseTransport", "BaseTransport"]
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 19s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/tests/test_exported_members.py.**
+
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/tests/test_exported_members.py
+
+<details>
+<summary>14 lines</summary>
+
+```
+1. import httpx
+2. 
+3. 
+4. def test_all_imports_are_exported() -> None:
+5.     included_private_members = ["__description__", "__title__", "__version__"]
+6.     assert httpx.__all__ == sorted(
+7.         (
+8.             member
+9.             for member in vars(httpx).keys()
+10.             if not member.startswith("_") or member in included_private_members
+11.         ),
+12.         key=str.casefold,
+13.     )
+14.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 21s</sub>
+
+### ✅ `bash`
+
+**Run targeted baseline tests**
+
+$ docker exec bugbash-6b4a066d bash -lc 'cd /repo && python3 -m pytest tests/test_exported_members.py::test_all_imports_are_exported tests/test_timeouts.py::test_write_timeout[trio] -xvs'
+
+<details>
+<summary>34 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.9.25, pytest-8.4.1, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+plugins: anyio-4.12.1
+collecting ... collected 2 items
+
+tests/test_exported_members.py::test_all_imports_are_exported FAILED
+
+=================================== FAILURES ===================================
+________________________ test_all_imports_are_exported _________________________
+
+    def test_all_imports_are_exported() -> None:
+        included_private_members = ["__description__", "__title__", "__version__"]
+>       assert httpx.__all__ == sorted(
+            (
+                member
+                for member in vars(httpx).keys()
+                if not member.startswith("_") or member in included_private_members
+            ),
+            key=str.casefold,
+        )
+E       AssertionError: assert ['__descripti...eStream', ...] == ['__descripti...eStream', ...]
+E         
+E         At index 37 diff: 'options' != 'normalize_method'
+E         Right contains one more item: 'WSGITransport'
+E         
+E         Full diff:
+E           [
+E               '__description__',...
+E         
+E         ...Full output truncated (71 lines hidden), use '-vv' to show
+
+tests/test_exported_members.py:6: AssertionError
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+============================== 1 failed in 0.08s ===============================
+<exited with exit code 1>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 32s</sub>
+
+### 💬 Copilot
+
+The failure is already reproducible; I’m narrowing it to the top-level export list and patching that mismatch cleanly.
+
+---
+
+<sub>⏱️ 32s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/__init__.py.**
+
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/__init__.py
+
+<details>
+<summary>107 lines</summary>
+
+```
+1. from .__version__ import __description__, __title__, __version__
+2. from ._api import *
+3. from ._auth import *
+4. from ._client import *
+5. from ._config import *
+6. from ._content import *
+7. from ._exceptions import *
+8. from ._models import *
+9. from ._status_codes import *
+10. from ._transports import *
+11. from ._types import *
+12. from ._urls import *
+13. 
+14. try:
+15.     from ._main import main
+16. except ImportError:  # pragma: no cover
+17. 
+18.     def main() -> None:  # type: ignore
+19.         import sys
+20. 
+21.         print(
+22.             "The httpx command line client could not run because the required "
+23.             "dependencies were not installed.\nMake sure you've installed "
+24.             "everything with: pip install 'httpx[cli]'"
+25.         )
+26.         sys.exit(1)
+27. 
+28. 
+29. __all__ = [
+30.     "__description__",
+31.     "__title__",
+32.     "__version__",
+33.     "ASGITransport",
+34.     "AsyncBaseTransport",
+35.     "AsyncByteStream",
+36.     "AsyncClient",
+37.     "AsyncHTTPTransport",
+38.     "Auth",
+39.     "BaseTransport",
+40.     "BasicAuth",
+41.     "ByteStream",
+42.     "Client",
+43.     "CloseError",
+44.     "codes",
+45.     "ConnectError",
+46.     "ConnectTimeout",
+47.     "CookieConflict",
+48.     "Cookies",
+49.     "create_ssl_context",
+50.     "DecodingError",
+51.     "delete",
+52.     "DigestAuth",
+53.     "FunctionAuth",
+54.     "get",
+55.     "head",
+56.     "Headers",
+57.     "HTTPError",
+58.     "HTTPStatusError",
+59.     "HTTPTransport",
+60.     "InvalidURL",
+61.     "Limits",
+62.     "LocalProtocolError",
+63.     "main",
+64.     "MockTransport",
+65.     "NetRCAuth",
+66.     "NetworkError",
+67.     "options",
+68.     "patch",
+69.     "PoolTimeout",
+70.     "post",
+71.     "ProtocolError",
+72.     "Proxy",
+73.     "ProxyError",
+74.     "put",
+75.     "QueryParams",
+76.     "ReadError",
+77.     "ReadTimeout",
+78.     "RemoteProtocolError",
+79.     "request",
+80.     "Request",
+81.     "RequestError",
+82.     "RequestNotRead",
+83.     "Response",
+84.     "ResponseNotRead",
+85.     "stream",
+86.     "StreamClosed",
+87.     "StreamConsumed",
+88.     "StreamError",
+89.     "SyncByteStream",
+90.     "Timeout",
+91.     "TimeoutException",
+92.     "TooManyRedirects",
+93.     "TransportError",
+94.     "UnsupportedProtocol",
+95.     "URL",
+96.     "USE_CLIENT_DEFAULT",
+97.     "WriteError",
+98.     "WriteTimeout",
+99.     "WSGITransport",
+100. ]
+101. 
+102. 
+103. __locals = locals()
+104. for __name in __all__:
+105.     if not __name.startswith("__"):
+106.         setattr(__locals[__name], "__module__", "httpx")  # noqa
+107.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 33s</sub>
+
+### ✅ `bash`
+
+**Compare exported symbols**
+
+$ docker exec bugbash-6b4a066d bash -lc 'cd /repo && python3 - <<"PY"
+import httpx
+expected = sorted((m for m in vars(httpx).keys() if not m.startswith("_") or m in ["__description__", "__title__", "__version__"]), key=str.casefold)
+print("missing from __all__:", [m for m in expected if m not in httpx.__all__])
+print("extra in __all__:", [m for m in httpx.__all__ if m not in expected])
+PY'
+
+```
+missing from __all__: ['normalize_method']
+extra in __all__: []
+<exited with exit code 0>
+```
+
+
+---
+
+<sub>⏱️ 43s</sub>
+
+### ✅ `rg`
+
+**/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx**
+
+<details>
+<summary>Arguments</summary>
+
+```json
+{
+  "pattern": "def normalize_method|normalize_method\\s*=",
+  "path": "/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx",
+  "output_mode": "content",
+  "-n": true,
+  "head_limit": 100
+}
+```
+
+</details>
+
+```
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_api.py:32:def normalize_method(method: str) -> str:
+```
+
+
+---
+
+<sub>⏱️ 43s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_api.py.**
+
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_api.py (lines 1-120)
+
+<details>
+<summary>120 lines</summary>
+
+````
+1. from __future__ import annotations
+2. 
+3. import typing
+4. from contextlib import contextmanager
+5. 
+6. from ._client import Client
+7. from ._config import DEFAULT_TIMEOUT_CONFIG
+8. from ._models import Response
+9. from ._types import (
+10.     AuthTypes,
+11.     CookieTypes,
+12.     HeaderTypes,
+13.     ProxyTypes,
+14.     QueryParamTypes,
+15.     RequestContent,
+16.     RequestData,
+17.     RequestExtensions,
+18.     RequestFiles,
+19.     TimeoutTypes,
+20. )
+21. from ._urls import URL
+22. 
+23. if typing.TYPE_CHECKING:
+24.     import ssl  # pragma: no cover
+25. 
+26. 
+27. _KNOWN_HTTP_METHODS = frozenset(
+28.     {"GET", "HEAD", "POST", "PUT", "DELETE", "PATCH", "OPTIONS", "TRACE", "CONNECT"}
+29. )
+30. 
+31. 
+32. def normalize_method(method: str) -> str:
+33.     """
+34.     Normalize an HTTP method string by stripping whitespace and
+35.     converting to uppercase.
+36. 
+37.     Raises `ValueError` for empty or whitespace-only method strings.
+38. 
+39.     Usage:
+40. 
+41.     ```
+42.     >>> normalize_method("get")
+43.     'GET'
+44.     >>> normalize_method("  post  ")
+45.     'POST'
+46.     ```
+47.     """
+48.     normalized = method.strip().upper()
+49.     if not normalized:
+50.         raise ValueError("HTTP method must not be empty.")
+51.     return normalized
+52. 
+53. 
+54. __all__ = [
+55.     "delete",
+56.     "get",
+57.     "head",
+58.     "normalize_method",
+59.     "options",
+60.     "patch",
+61.     "post",
+62.     "put",
+63.     "request",
+64.     "stream",
+65. ]
+66. 
+67. 
+68. def request(
+69.     method: str,
+70.     url: URL | str,
+71.     *,
+72.     params: QueryParamTypes | None = None,
+73.     content: RequestContent | None = None,
+74.     data: RequestData | None = None,
+75.     files: RequestFiles | None = None,
+76.     json: typing.Any | None = None,
+77.     headers: HeaderTypes | None = None,
+78.     cookies: CookieTypes | None = None,
+79.     auth: AuthTypes | None = None,
+80.     proxy: ProxyTypes | None = None,
+81.     timeout: TimeoutTypes = DEFAULT_TIMEOUT_CONFIG,
+82.     follow_redirects: bool = False,
+83.     verify: ssl.SSLContext | str | bool = True,
+84.     trust_env: bool = True,
+85.     extensions: RequestExtensions | None = None,
+86.     default_encoding: str | typing.Callable[[bytes], str] = "utf-8",
+87. ) -> Response:
+88.     """
+89.     Sends an HTTP request.
+90. 
+91.     **Parameters:**
+92. 
+93.     * **method** - HTTP method for the new `Request` object: `GET`, `OPTIONS`,
+94.     `HEAD`, `POST`, `PUT`, `PATCH`, or `DELETE`. The method is automatically
+95.     normalized to uppercase.
+96.     * **url** - URL for the new `Request` object.
+97.     * **params** - *(optional)* Query parameters to include in the URL, as a
+98.     string, dictionary, or sequence of two-tuples.
+99.     * **content** - *(optional)* Binary content to include in the body of the
+100.     request, as bytes or a byte iterator.
+101.     * **data** - *(optional)* Form data to include in the body of the request,
+102.     as a dictionary.
+103.     * **files** - *(optional)* A dictionary of upload files to include in the
+104.     body of the request.
+105.     * **json** - *(optional)* A JSON serializable object to include in the body
+106.     of the request.
+107.     * **headers** - *(optional)* Dictionary of HTTP headers to include in the
+108.     request.
+109.     * **cookies** - *(optional)* Dictionary of Cookie items to include in the
+110.     request.
+111.     * **auth** - *(optional)* An authentication class to use when sending the
+112.     request.
+113.     * **proxy** - *(optional)* A proxy URL where all the traffic should be routed.
+114.     * **timeout** - *(optional)* The timeout configuration to use when sending
+115.     the request.
+116.     * **follow_redirects** - *(optional)* Enables or disables HTTP redirects.
+117.     * **verify** - *(optional)* Either `True` to use an SSL context with the
+118.     default CA bundle, `False` to disable verification, or an instance of
+119.     `ssl.SSLContext` to use a custom context.
+120.     * **trust_env** - *(optional)* Enables or disables usage of environment
+````
+
+</details>
+
+
+---
+
+<sub>⏱️ 43s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_client.py.**
+
+/tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/_client.py (lines 1-140)
+
+<details>
+<summary>140 lines</summary>
+
+```
+1. from __future__ import annotations
+2. 
+3. import datetime
+4. import enum
+5. import logging
+6. import time
+7. import typing
+8. import warnings
+9. from contextlib import asynccontextmanager, contextmanager
+10. from types import TracebackType
+11. 
+12. from .__version__ import __version__
+13. from ._auth import Auth, BasicAuth, FunctionAuth
+14. from ._config import (
+15.     DEFAULT_LIMITS,
+16.     DEFAULT_MAX_REDIRECTS,
+17.     DEFAULT_TIMEOUT_CONFIG,
+18.     Limits,
+19.     Proxy,
+20.     Timeout,
+21. )
+22. from ._decoders import SUPPORTED_DECODERS
+23. from ._exceptions import (
+24.     InvalidURL,
+25.     RemoteProtocolError,
+26.     TooManyRedirects,
+27.     request_context,
+28. )
+29. from ._models import Cookies, Headers, Request, Response
+30. from ._status_codes import codes
+31. from ._transports.base import AsyncBaseTransport, BaseTransport
+32. from ._transports.default import AsyncHTTPTransport, HTTPTransport
+33. from ._types import (
+34.     AsyncByteStream,
+35.     AuthTypes,
+36.     CertTypes,
+37.     CookieTypes,
+38.     HeaderTypes,
+39.     ProxyTypes,
+40.     QueryParamTypes,
+41.     RequestContent,
+42.     RequestData,
+43.     RequestExtensions,
+44.     RequestFiles,
+45.     SyncByteStream,
+46.     TimeoutTypes,
+47. )
+48. from ._urls import URL, QueryParams
+49. from ._utils import URLPattern, get_environment_proxies
+50. 
+51. if typing.TYPE_CHECKING:
+52.     import ssl  # pragma: no cover
+53. 
+54. __all__ = ["USE_CLIENT_DEFAULT", "AsyncClient", "Client"]
+55. 
+56. # The type annotation for @classmethod and context managers here follows PEP 484
+57. # https://www.python.org/dev/peps/pep-0484/#annotating-instance-and-class-methods
+58. T = typing.TypeVar("T", bound="Client")
+59. U = typing.TypeVar("U", bound="AsyncClient")
+60. 
+61. 
+62. def _is_https_redirect(url: URL, location: URL) -> bool:
+63.     """
+64.     Return 'True' if 'location' is a HTTPS upgrade of 'url'
+65.     """
+66.     if url.host != location.host:
+67.         return False
+68. 
+69.     return (
+70.         url.scheme == "http"
+71.         and _port_or_default(url) == 80
+72.         and location.scheme == "https"
+73.         and _port_or_default(location) == 443
+74.     )
+75. 
+76. 
+77. def _port_or_default(url: URL) -> int | None:
+78.     if url.port is not None:
+79.         return url.port
+80.     return {"http": 80, "https": 443}.get(url.scheme)
+81. 
+82. 
+83. def _same_origin(url: URL, other: URL) -> bool:
+84.     """
+85.     Return 'True' if the given URLs share the same origin.
+86.     """
+87.     return (
+88.         url.scheme == other.scheme
+89.         and url.host == other.host
+90.         and _port_or_default(url) == _port_or_default(other)
+91.     )
+92. 
+93. 
+94. class UseClientDefault:
+95.     """
+96.     For some parameters such as `auth=...` and `timeout=...` we need to be able
+97.     to indicate the default "unset" state, in a way that is distinctly different
+98.     to using `None`.
+99. 
+100.     The default "unset" state indicates that whatever default is set on the
+101.     client should be used. This is different to setting `None`, which
+102.     explicitly disables the parameter, possibly overriding a client default.
+103. 
+104.     For example we use `timeout=USE_CLIENT_DEFAULT` in the `request()` signature.
+105.     Omitting the `timeout` parameter will send a request using whatever default
+106.     timeout has been configured on the client. Including `timeout=None` will
+107.     ensure no timeout is used.
+108. 
+109.     Note that user code shouldn't need to use the `USE_CLIENT_DEFAULT` constant,
+110.     but it is used internally when a parameter is not included.
+111.     """
+112. 
+113. 
+114. USE_CLIENT_DEFAULT = UseClientDefault()
+115. 
+116. 
+117. logger = logging.getLogger("httpx")
+118. 
+119. USER_AGENT = f"python-httpx/{__version__}"
+120. ACCEPT_ENCODING = ", ".join(
+121.     [key for key in SUPPORTED_DECODERS.keys() if key != "identity"]
+122. )
+123. 
+124. 
+125. class ClientState(enum.Enum):
+126.     # UNOPENED:
+127.     #   The client has been instantiated, but has not been used to send a request,
+128.     #   or been opened by entering the context of a `with` block.
+129.     UNOPENED = 1
+130.     # OPENED:
+131.     #   The client has either sent a request, or is within a `with` block.
+132.     OPENED = 2
+133.     # CLOSED:
+134.     #   The client has either exited the `with` block, or `close()` has
+135.     #   been called explicitly.
+136.     CLOSED = 3
+137. 
+138. 
+139. class BoundSyncStream(SyncByteStream):
+140.     """
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 52s</sub>
+
+### ✅ `sql`
+
+**Track export fix**
+
+<details>
+<summary>Arguments</summary>
+
+```json
+{
+  "description": "Track export fix",
+  "query": "INSERT OR REPLACE INTO todos (id, title, description, status) VALUES ('fix-httpx-all', 'Fix httpx __all__ export mismatch', 'Reproduce missing normalize_method in top-level __all__, patch the package exports, validate in docker, and remove temporary verification test.', 'in_progress');"
+}
+```
+
+</details>
+
+```
+1 row(s) inserted. Last inserted row ID: 1.
+```
+
+
+---
+
+<sub>⏱️ 57s</sub>
+
+### 💬 Copilot
+
+I’ve isolated the regression to a single missing top-level export and am confirming it with a focused check before landing the fix.
+
+---
+
+<sub>⏱️ 57s</sub>
+
+### ✅ `apply_patch`
+
+<details>
+<summary>Arguments</summary>
+
+```json
+"*** Begin Patch\n*** Update File: /tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/tests/test_exported_members.py\n@@\n import httpx\n \n \n+def test_normalize_method_is_listed_in_all() -> None:\n+    assert \"normalize_method\" in httpx.__all__\n+\n+\n def test_all_imports_are_exported() -> None:\n     included_private_members = [\"__description__\", \"__title__\", \"__version__\"]\n     assert httpx.__all__ == sorted(\n         (\n*** End Patch\n"
+```
+
+</details>
+
+```
+Modified 1 file(s): /tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/tests/test_exported_members.py
+```
+
+
+---
+
+<sub>⏱️ 1m 2s</sub>
+
+### ✅ `bash`
+
+**Run focused failing test**
+
+$ docker exec bugbash-6b4a066d bash -lc 'cd /repo && python3 -m pytest tests/test_exported_members.py::test_normalize_method_is_listed_in_all -xvs'
+
+<details>
+<summary>18 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.9.25, pytest-8.4.1, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+plugins: anyio-4.12.1
+collecting ... collected 1 item
+
+tests/test_exported_members.py::test_normalize_method_is_listed_in_all FAILED
+
+=================================== FAILURES ===================================
+____________________ test_normalize_method_is_listed_in_all ____________________
+
+    def test_normalize_method_is_listed_in_all() -> None:
+>       assert "normalize_method" in httpx.__all__
+E       AssertionError: assert 'normalize_method' in ['__description__', '__title__', '__version__', 'ASGITransport', 'AsyncBaseTransport', 'AsyncByteStream', ...]
+E        +  where ['__description__', '__title__', '__version__', 'ASGITransport', 'AsyncBaseTransport', 'AsyncByteStream', ...] = httpx.__all__
+
+tests/test_exported_members.py:5: AssertionError
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+============================== 1 failed in 0.05s ===============================
+<exited with exit code 1>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 7s</sub>
+
+### 💬 Copilot
+
+The mismatch is confirmed: the symbol is already public in `httpx`, but the package manifest never included it. I’m correcting that list now.
+
+---
+
+<sub>⏱️ 1m 7s</sub>
+
+### ✅ `apply_patch`
+
+<details>
+<summary>Arguments</summary>
+
+```json
+"*** Begin Patch\n*** Update File: /tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/__init__.py\n@@\n     \"main\",\n     \"MockTransport\",\n     \"NetRCAuth\",\n     \"NetworkError\",\n+    \"normalize_method\",\n     \"options\",\n     \"patch\",\n*** End Patch\n"
+```
+
+</details>
+
+```
+Modified 1 file(s): /tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo/httpx/__init__.py
+```
+
+
+---
+
+<sub>⏱️ 1m 14s</sub>
+
+### ✅ `bash`
+
+**Run verification and regression tests**
+
+$ docker exec bugbash-6b4a066d bash -lc 'cd /repo && python3 -m pytest tests/test_exported_members.py::test_normalize_method_is_listed_in_all tests/test_exported_members.py::test_all_imports_are_exported tests/test_timeouts.py::test_write_timeout[trio] -xvs'
+
+<details>
+<summary>15 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.9.25, pytest-8.4.1, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+plugins: anyio-4.12.1
+collecting ... collected 3 items
+
+tests/test_exported_members.py::test_normalize_method_is_listed_in_all PASSED
+tests/test_exported_members.py::test_all_imports_are_exported PASSED
+tests/test_timeouts.py::test_write_timeout[trio] INFO:     Started server process [35]
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+PASSEDINFO:     Shutting down
+INFO:     Finished server process [35]
+
+
+============================== 3 passed in 0.24s ===============================
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 22s</sub>
+
+### 💬 Copilot
+
+The code fix is in; I’m removing the temporary verification edit so the final patch stays scoped to the library change only.
+
+---
+
+<sub>⏱️ 1m 24s</sub>
+
+### ✅ `bash`
+
+**Revert temp test and show final diff**
+
+$ cd /tmp/bugbash_feature-add-82e241a8_goldeneye_zr498st0/repo && git checkout -- tests/test_exported_members.py && docker exec bugbash-6b4a066d bash -lc 'cd /repo && python3 -m pytest tests/test_exported_members.py::test_all_imports_are_exported tests/test_timeouts.py::test_write_timeout[trio] -xvs' && echo '---DIFF---' && git --no-pager diff
+
+<details>
+<summary>27 lines</summary>
+
+```diff
+============================= test session starts ==============================
+platform linux -- Python 3.9.25, pytest-8.4.1, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+plugins: anyio-4.12.1
+collecting ... collected 2 items
+
+tests/test_exported_members.py::test_all_imports_are_exported PASSED
+tests/test_timeouts.py::test_write_timeout[trio] INFO:     Started server process [45]
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+PASSEDINFO:     Shutting down
+INFO:     Finished server process [45]
+
+
+============================== 2 passed in 0.24s ===============================
+---DIFF---
+diff --git a/httpx/__init__.py b/httpx/__init__.py
+index 6322504..5a7cdfe 100644
+--- a/httpx/__init__.py
++++ b/httpx/__init__.py
+@@ -64,6 +64,7 @@ __all__ = [
+     "MockTransport",
+     "NetRCAuth",
+     "NetworkError",
++    "normalize_method",
+     "options",
+     "patch",
+     "PoolTimeout",
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 28s</sub>
+
+### ✅ `sql`
+
+**Complete export fix**
+
+<details>
+<summary>Arguments</summary>
+
+```json
+{
+  "description": "Complete export fix",
+  "query": "UPDATE todos SET status = 'done', updated_at = CURRENT_TIMESTAMP WHERE id = 'fix-httpx-all';"
+}
+```
+
+</details>
+
+```
+1 row(s) updated.
+```
+
+
+---
+
+<sub>⏱️ 1m 35s</sub>
+
+### 💬 Copilot
+
+**Fixed:** the top-level API manifest was missing `normalize_method`. It was already importable as `httpx.normalize_method`, but `httpx.__all__` hadn’t been updated, which caused the inconsistency your tooling flagged.
+
+The patch adds `normalize_method` to `httpx/__init__.py`, bringing `__all__` back in sync with the actual public namespace.
+
+---
+
+<sub>Generated by [GitHub Copilot CLI](https://github.com/features/copilot/cli)</sub>

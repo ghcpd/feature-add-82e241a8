@@ -64,6 +64,7 @@ __all__ = [
     "MockTransport",
     "NetRCAuth",
     "NetworkError",
+    "normalize_method",
     "options",
     "patch",
     "PoolTimeout",
