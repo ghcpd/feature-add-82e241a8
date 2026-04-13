@@ -1,0 +1,1102 @@
+# 🤖 Copilot CLI Session
+
+> [!NOTE]
+> - **Session ID:** `26059807-8e0b-4ff8-bf87-460eec9e2fc9`  
+> - **Started:** 4/13/2026, 5:42:15 AM  
+> - **Duration:** 1m 27s  
+> - **Exported:** 4/13/2026, 5:43:42 AM  
+
+---
+
+<sub>⏱️ 1s</sub>
+
+### 👤 User
+
+Read the file /tmp/prompt_fbe93951.txt for your full task instructions. Follow them precisely.
+
+---
+
+<sub>⏱️ 6s</sub>
+
+### 💬 Copilot
+
+I’m pulling in the task instructions first, then I’ll inspect the relevant code and make the requested change end to end.
+
+---
+
+<sub>⏱️ 6s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/prompt_fbe93951.txt.**
+
+/tmp/prompt_fbe93951.txt
+
+<details>
+<summary>52 lines</summary>
+
+````
+1. You are an expert software engineer working in a repository to fix a reported issue.
+2. 
+3. Your task is to read the issue description, inspect the relevant code and tests, and implement the smallest correct patch.
+4. 
+5. ## Repository
+6. - Repo: encode/httpx
+7. - Local repo: /tmp/bugbash_feature-add-82e241a8_gpt-5.4_wzp6yqhg/repo  (read & edit files here)
+8. - Docker container: bugbash-80e18fff  (test here, repo mounted at /repo)
+9. 
+10. ## Problem Statement
+11. After upgrading to the latest version of httpx, I'm getting an inconsistency in the package's public API surface. When I try to inspect what's available via `httpx.__all__`, I notice it doesn't match what's actually accessible from the `httpx` namespace. Specifically, there seem to be names that I can access as `httpx.<something>` that aren't listed in `__all__`.
+12. 
+13. I noticed this because I have a script that audits imported packages by comparing `dir(module)` / `vars(module)` with `module.__all__` to generate documentation, and it started flagging httpx as having undeclared public symbols.
+14. 
+15. I'm on Python 3.9, httpx 0.28.x. Not sure if this is a packaging issue or something introduced in a recent update. Could it be that a new utility was added somewhere but the top-level package manifest wasn't updated? Or maybe it's some import machinery thing I'm not understanding.
+16. 
+17. It's not breaking my actual HTTP requests, but it feels like the package metadata is out of sync, which could cause issues for tooling that relies on `__all__` being accurate (like linters, autocomplete engines, or documentation generators).
+18. 
+19. Has anyone else noticed this? Is `__all__` supposed to be a complete listing of the public API?
+20. 
+21. ## Setup (if needed)
+22. ```bash
+23. docker exec bugbash-80e18fff bash -c "cd /repo && pip install -e ."
+24. ```
+25. 
+26. ## Testing
+27. Files are bind-mounted — edits in /tmp/bugbash_feature-add-82e241a8_gpt-5.4_wzp6yqhg/repo are immediately visible
+28. in the container. No sync step is needed.
+29. ```bash
+30. docker exec bugbash-80e18fff bash -c "cd /repo && python3 -m pytest tests/test_exported_members.py::test_all_imports_are_exported tests/test_timeouts.py::test_write_timeout[trio] -xvs"
+31. ```
+32. 
+33. ## Workflow
+34. 1. **Explore**: Read and explore the local repo at /tmp/bugbash_feature-add-82e241a8_gpt-5.4_wzp6yqhg/repo.
+35. 2. **Root Cause**: Analyze the problem statement to identify the root cause.
+36. 3. **Write a Verification Test**: Write a small focused test that reproduces the bug.
+37.    - The test should FAIL on the current code and PASS after your fix.
+38.    - Run the test to confirm it fails.
+39. 4. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_feature-add-82e241a8_gpt-5.4_wzp6yqhg/repo.
+40. 5. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+41.    docker exec bugbash-80e18fff bash -c "cd /repo && python3 -m pytest tests/test_exported_members.py::test_all_imports_are_exported tests/test_timeouts.py::test_write_timeout[trio] -xvs"
+42. 6. **Iterate** until all tests pass.
+43. 7. **Remove Your Verification Test**: Revert ALL test changes.
+44.    Use `git checkout -- <test_file>` in /tmp/bugbash_feature-add-82e241a8_gpt-5.4_wzp6yqhg/repo to revert each test file.
+45. 8. **Final Patch**: Run `cd /tmp/bugbash_feature-add-82e241a8_gpt-5.4_wzp6yqhg/repo && git diff` to output the final patch
+46.    (bug fix only, no test additions).
+47. 
+48. IMPORTANT:
+49. - Only modify files necessary to fix the bug.
+50. - The verification test is for development only — remove it before the final patch.
+51. - Ensure ALL existing tests still pass.
+52.
+````
+
+</details>
+
+
+---
+
+<sub>⏱️ 11s</sub>
+
+### 💬 Copilot
+
+I found the reported workflow: reproduce with a temporary test, patch the export list, then remove the test and leave only the code fix in the final diff. Next I’m reading the package init and existing export tests together.
+
+---
+
+<sub>⏱️ 11s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-add-82e241a8_gpt-5.4_wzp6yqhg/repo/httpx/__init__.py.**
+
+/tmp/bugbash_feature-add-82e241a8_gpt-5.4_wzp6yqhg/repo/httpx/__init__.py
+
+<details>
+<summary>107 lines</summary>
+
+```
+1. from .__version__ import __description__, __title__, __version__
+2. from ._api import *
+3. from ._auth import *
+4. from ._client import *
+5. from ._config import *
+6. from ._content import *
+7. from ._exceptions import *
+8. from ._models import *
+9. from ._status_codes import *
+10. from ._transports import *
+11. from ._types import *
+12. from ._urls import *
+13. 
+14. try:
+15.     from ._main import main
+16. except ImportError:  # pragma: no cover
+17. 
+18.     def main() -> None:  # type: ignore
+19.         import sys
+20. 
+21.         print(
+22.             "The httpx command line client could not run because the required "
+23.             "dependencies were not installed.\nMake sure you've installed "
+24.             "everything with: pip install 'httpx[cli]'"
+25.         )
+26.         sys.exit(1)
+27. 
+28. 
+29. __all__ = [
+30.     "__description__",
+31.     "__title__",
+32.     "__version__",
+33.     "ASGITransport",
+34.     "AsyncBaseTransport",
+35.     "AsyncByteStream",
+36.     "AsyncClient",
+37.     "AsyncHTTPTransport",
+38.     "Auth",
+39.     "BaseTransport",
+40.     "BasicAuth",
+41.     "ByteStream",
+42.     "Client",
+43.     "CloseError",
+44.     "codes",
+45.     "ConnectError",
+46.     "ConnectTimeout",
+47.     "CookieConflict",
+48.     "Cookies",
+49.     "create_ssl_context",
+50.     "DecodingError",
+51.     "delete",
+52.     "DigestAuth",
+53.     "FunctionAuth",
+54.     "get",
+55.     "head",
+56.     "Headers",
+57.     "HTTPError",
+58.     "HTTPStatusError",
+59.     "HTTPTransport",
+60.     "InvalidURL",
+61.     "Limits",
+62.     "LocalProtocolError",
+63.     "main",
+64.     "MockTransport",
+65.     "NetRCAuth",
+66.     "NetworkError",
+67.     "options",
+68.     "patch",
+69.     "PoolTimeout",
+70.     "post",
+71.     "ProtocolError",
+72.     "Proxy",
+73.     "ProxyError",
+74.     "put",
+75.     "QueryParams",
+76.     "ReadError",
+77.     "ReadTimeout",
+78.     "RemoteProtocolError",
+79.     "request",
+80.     "Request",
+81.     "RequestError",
+82.     "RequestNotRead",
+83.     "Response",
+84.     "ResponseNotRead",
+85.     "stream",
+86.     "StreamClosed",
+87.     "StreamConsumed",
+88.     "StreamError",
+89.     "SyncByteStream",
+90.     "Timeout",
+91.     "TimeoutException",
+92.     "TooManyRedirects",
+93.     "TransportError",
+94.     "UnsupportedProtocol",
+95.     "URL",
+96.     "USE_CLIENT_DEFAULT",
+97.     "WriteError",
+98.     "WriteTimeout",
+99.     "WSGITransport",
+100. ]
+101. 
+102. 
+103. __locals = locals()
+104. for __name in __all__:
+105.     if not __name.startswith("__"):
+106.         setattr(__locals[__name], "__module__", "httpx")  # noqa
+107.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 11s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-add-82e241a8_gpt-5.4_wzp6yqhg/repo/tests/test_exported_members.py.**
+
+/tmp/bugbash_feature-add-82e241a8_gpt-5.4_wzp6yqhg/repo/tests/test_exported_members.py
+
+<details>
+<summary>14 lines</summary>
+
+```
+1. import httpx
+2. 
+3. 
+4. def test_all_imports_are_exported() -> None:
+5.     included_private_members = ["__description__", "__title__", "__version__"]
+6.     assert httpx.__all__ == sorted(
+7.         (
+8.             member
+9.             for member in vars(httpx).keys()
+10.             if not member.startswith("_") or member in included_private_members
+11.         ),
+12.         key=str.casefold,
+13.     )
+14.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 11s</sub>
+
+### ✅ `bash`
+
+**Check repo status**
+
+$ cd /tmp/bugbash_feature-add-82e241a8_gpt-5.4_wzp6yqhg/repo && git --no-pager status --short
+
+```
+?? final_prompt.txt
+<exited with exit code 0>
+```
+
+
+---
+
+<sub>⏱️ 20s</sub>
+
+### 💬 Copilot
+
+The repo already has an export-surface test, so I’m checking whether it currently catches the mismatch and dumping the namespace difference from inside the project container.
+
+---
+
+<sub>⏱️ 22s</sub>
+
+### ✅ `bash`
+
+**Run exported members test in container**
+
+$ cd /tmp/bugbash_feature-add-82e241a8_gpt-5.4_wzp6yqhg/repo && docker exec bugbash-80e18fff bash -lc 'cd /repo && python3 -m pytest tests/test_exported_members.py::test_all_imports_are_exported -xvs'
+
+<details>
+<summary>34 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.9.25, pytest-8.4.1, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+plugins: anyio-4.12.1
+collecting ... collected 1 item
+
+tests/test_exported_members.py::test_all_imports_are_exported FAILED
+
+=================================== FAILURES ===================================
+________________________ test_all_imports_are_exported _________________________
+
+    def test_all_imports_are_exported() -> None:
+        included_private_members = ["__description__", "__title__", "__version__"]
+>       assert httpx.__all__ == sorted(
+            (
+                member
+                for member in vars(httpx).keys()
+                if not member.startswith("_") or member in included_private_members
+            ),
+            key=str.casefold,
+        )
+E       AssertionError: assert ['__descripti...eStream', ...] == ['__descripti...eStream', ...]
+E         
+E         At index 37 diff: 'options' != 'normalize_method'
+E         Right contains one more item: 'WSGITransport'
+E         
+E         Full diff:
+E           [
+E               '__description__',...
+E         
+E         ...Full output truncated (71 lines hidden), use '-vv' to show
+
+tests/test_exported_members.py:6: AssertionError
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+============================== 1 failed in 0.05s ===============================
+<exited with exit code 1>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 21s</sub>
+
+### ✅ `bash`
+
+**Compare httpx namespace to __all__**
+
+$ cd /tmp/bugbash_feature-add-82e241a8_gpt-5.4_wzp6yqhg/repo && docker exec bugbash-80e18fff bash -lc 'cd /repo && python3 - <<"PY"
+import httpx
+included_private_members = {"__description__", "__title__", "__version__"}
+actual = sorted((m for m in vars(httpx).keys() if not m.startswith("_") or m in included_private_members), key=str.casefold)
+print("missing_from___all__:", [m for m in actual if m not in httpx.__all__])
+print("extra_in___all__:", [m for m in httpx.__all__ if m not in actual])
+PY'
+
+```
+missing_from___all__: ['normalize_method']
+extra_in___all__: []
+<exited with exit code 0>
+```
+
+
+---
+
+<sub>⏱️ 28s</sub>
+
+### 💬 Copilot
+
+The mismatch is concrete: `httpx.normalize_method` exists at runtime but is missing from `httpx.__all__`. I’m tracing where it’s imported from so I can patch the top-level export list cleanly.
+
+---
+
+<sub>⏱️ 28s</sub>
+
+### ✅ `rg`
+
+**/tmp/bugbash_feature-add-82e241a8_gpt-5.4_wzp6yqhg/repo**
+
+<details>
+<summary>Arguments</summary>
+
+```json
+{
+  "pattern": "normalize_method",
+  "path": "/tmp/bugbash_feature-add-82e241a8_gpt-5.4_wzp6yqhg/repo",
+  "output_mode": "content",
+  "-n": true,
+  "glob": "**/*.py"
+}
+```
+
+</details>
+
+<details>
+<summary>6 lines</summary>
+
+```
+/tmp/bugbash_feature-add-82e241a8_gpt-5.4_wzp6yqhg/repo/httpx/_api.py:32:def normalize_method(method: str) -> str:
+/tmp/bugbash_feature-add-82e241a8_gpt-5.4_wzp6yqhg/repo/httpx/_api.py:42:    >>> normalize_method("get")
+/tmp/bugbash_feature-add-82e241a8_gpt-5.4_wzp6yqhg/repo/httpx/_api.py:44:    >>> normalize_method("  post  ")
+/tmp/bugbash_feature-add-82e241a8_gpt-5.4_wzp6yqhg/repo/httpx/_api.py:58:    "normalize_method",
+/tmp/bugbash_feature-add-82e241a8_gpt-5.4_wzp6yqhg/repo/httpx/_api.py:138:    method = normalize_method(method)
+/tmp/bugbash_feature-add-82e241a8_gpt-5.4_wzp6yqhg/repo/httpx/_api.py:193:    method = normalize_method(method)
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 28s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-add-82e241a8_gpt-5.4_wzp6yqhg/repo/httpx/_models.py.**
+
+/tmp/bugbash_feature-add-82e241a8_gpt-5.4_wzp6yqhg/repo/httpx/_models.py (lines 1-140)
+
+<details>
+<summary>140 lines</summary>
+
+```
+1. from __future__ import annotations
+2. 
+3. import codecs
+4. import datetime
+5. import email.message
+6. import json as jsonlib
+7. import re
+8. import typing
+9. import urllib.request
+10. from collections.abc import Mapping
+11. from http.cookiejar import Cookie, CookieJar
+12. 
+13. from ._content import ByteStream, UnattachedStream, encode_request, encode_response
+14. from ._decoders import (
+15.     SUPPORTED_DECODERS,
+16.     ByteChunker,
+17.     ContentDecoder,
+18.     IdentityDecoder,
+19.     LineDecoder,
+20.     MultiDecoder,
+21.     TextChunker,
+22.     TextDecoder,
+23. )
+24. from ._exceptions import (
+25.     CookieConflict,
+26.     HTTPStatusError,
+27.     RequestNotRead,
+28.     ResponseNotRead,
+29.     StreamClosed,
+30.     StreamConsumed,
+31.     request_context,
+32. )
+33. from ._multipart import get_multipart_boundary_from_content_type
+34. from ._status_codes import codes
+35. from ._types import (
+36.     AsyncByteStream,
+37.     CookieTypes,
+38.     HeaderTypes,
+39.     QueryParamTypes,
+40.     RequestContent,
+41.     RequestData,
+42.     RequestExtensions,
+43.     RequestFiles,
+44.     ResponseContent,
+45.     ResponseExtensions,
+46.     SyncByteStream,
+47. )
+48. from ._urls import URL
+49. from ._utils import to_bytes_or_str, to_str
+50. 
+51. __all__ = ["Cookies", "Headers", "Request", "Response"]
+52. 
+53. SENSITIVE_HEADERS = {"authorization", "proxy-authorization"}
+54. 
+55. 
+56. def _is_known_encoding(encoding: str) -> bool:
+57.     """
+58.     Return `True` if `encoding` is a known codec.
+59.     """
+60.     try:
+61.         codecs.lookup(encoding)
+62.     except LookupError:
+63.         return False
+64.     return True
+65. 
+66. 
+67. def _normalize_header_key(key: str | bytes, encoding: str | None = None) -> bytes:
+68.     """
+69.     Coerce str/bytes into a strictly byte-wise HTTP header key.
+70.     """
+71.     return key if isinstance(key, bytes) else key.encode(encoding or "ascii")
+72. 
+73. 
+74. def _normalize_header_value(value: str | bytes, encoding: str | None = None) -> bytes:
+75.     """
+76.     Coerce str/bytes into a strictly byte-wise HTTP header value.
+77.     """
+78.     if isinstance(value, bytes):
+79.         return value
+80.     if not isinstance(value, str):
+81.         raise TypeError(f"Header value must be str or bytes, not {type(value)}")
+82.     return value.encode(encoding or "ascii")
+83. 
+84. 
+85. def _parse_content_type_charset(content_type: str) -> str | None:
+86.     # We used to use `cgi.parse_header()` here, but `cgi` became a dead battery.
+87.     # See: https://peps.python.org/pep-0594/#cgi
+88.     msg = email.message.Message()
+89.     msg["content-type"] = content_type
+90.     return msg.get_content_charset(failobj=None)
+91. 
+92. 
+93. def _parse_header_links(value: str) -> list[dict[str, str]]:
+94.     """
+95.     Returns a list of parsed link headers, for more info see:
+96.     https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Link
+97.     The generic syntax of those is:
+98.     Link: < uri-reference >; param1=value1; param2="value2"
+99.     So for instance:
+100.     Link; '<http:/.../front.jpeg>; type="image/jpeg",<http://.../back.jpeg>;'
+101.     would return
+102.         [
+103.             {"url": "http:/.../front.jpeg", "type": "image/jpeg"},
+104.             {"url": "http://.../back.jpeg"},
+105.         ]
+106.     :param value: HTTP Link entity-header field
+107.     :return: list of parsed link headers
+108.     """
+109.     links: list[dict[str, str]] = []
+110.     replace_chars = " '\""
+111.     value = value.strip(replace_chars)
+112.     if not value:
+113.         return links
+114.     for val in re.split(", *<", value):
+115.         try:
+116.             url, params = val.split(";", 1)
+117.         except ValueError:
+118.             url, params = val, ""
+119.         link = {"url": url.strip("<> '\"")}
+120.         for param in params.split(";"):
+121.             try:
+122.                 key, value = param.split("=")
+123.             except ValueError:
+124.                 break
+125.             link[key.strip(replace_chars)] = value.strip(replace_chars)
+126.         links.append(link)
+127.     return links
+128. 
+129. 
+130. def _obfuscate_sensitive_headers(
+131.     items: typing.Iterable[tuple[typing.AnyStr, typing.AnyStr]],
+132. ) -> typing.Iterator[tuple[typing.AnyStr, typing.AnyStr]]:
+133.     for k, v in items:
+134.         if to_str(k.lower()) in SENSITIVE_HEADERS:
+135.             v = to_bytes_or_str("[secure]", match_type_of=v)
+136.         yield k, v
+137. 
+138. 
+139. class Headers(typing.MutableMapping[str, str]):
+140.     """
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 30s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-add-82e241a8_gpt-5.4_wzp6yqhg/repo/httpx/_api.py.**
+
+/tmp/bugbash_feature-add-82e241a8_gpt-5.4_wzp6yqhg/repo/httpx/_api.py (lines 1-90)
+
+<details>
+<summary>90 lines</summary>
+
+````
+1. from __future__ import annotations
+2. 
+3. import typing
+4. from contextlib import contextmanager
+5. 
+6. from ._client import Client
+7. from ._config import DEFAULT_TIMEOUT_CONFIG
+8. from ._models import Response
+9. from ._types import (
+10.     AuthTypes,
+11.     CookieTypes,
+12.     HeaderTypes,
+13.     ProxyTypes,
+14.     QueryParamTypes,
+15.     RequestContent,
+16.     RequestData,
+17.     RequestExtensions,
+18.     RequestFiles,
+19.     TimeoutTypes,
+20. )
+21. from ._urls import URL
+22. 
+23. if typing.TYPE_CHECKING:
+24.     import ssl  # pragma: no cover
+25. 
+26. 
+27. _KNOWN_HTTP_METHODS = frozenset(
+28.     {"GET", "HEAD", "POST", "PUT", "DELETE", "PATCH", "OPTIONS", "TRACE", "CONNECT"}
+29. )
+30. 
+31. 
+32. def normalize_method(method: str) -> str:
+33.     """
+34.     Normalize an HTTP method string by stripping whitespace and
+35.     converting to uppercase.
+36. 
+37.     Raises `ValueError` for empty or whitespace-only method strings.
+38. 
+39.     Usage:
+40. 
+41.     ```
+42.     >>> normalize_method("get")
+43.     'GET'
+44.     >>> normalize_method("  post  ")
+45.     'POST'
+46.     ```
+47.     """
+48.     normalized = method.strip().upper()
+49.     if not normalized:
+50.         raise ValueError("HTTP method must not be empty.")
+51.     return normalized
+52. 
+53. 
+54. __all__ = [
+55.     "delete",
+56.     "get",
+57.     "head",
+58.     "normalize_method",
+59.     "options",
+60.     "patch",
+61.     "post",
+62.     "put",
+63.     "request",
+64.     "stream",
+65. ]
+66. 
+67. 
+68. def request(
+69.     method: str,
+70.     url: URL | str,
+71.     *,
+72.     params: QueryParamTypes | None = None,
+73.     content: RequestContent | None = None,
+74.     data: RequestData | None = None,
+75.     files: RequestFiles | None = None,
+76.     json: typing.Any | None = None,
+77.     headers: HeaderTypes | None = None,
+78.     cookies: CookieTypes | None = None,
+79.     auth: AuthTypes | None = None,
+80.     proxy: ProxyTypes | None = None,
+81.     timeout: TimeoutTypes = DEFAULT_TIMEOUT_CONFIG,
+82.     follow_redirects: bool = False,
+83.     verify: ssl.SSLContext | str | bool = True,
+84.     trust_env: bool = True,
+85.     extensions: RequestExtensions | None = None,
+86.     default_encoding: str | typing.Callable[[bytes], str] = "utf-8",
+87. ) -> Response:
+88.     """
+89.     Sends an HTTP request.
+90.
+````
+
+</details>
+
+
+---
+
+<sub>⏱️ 31s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-add-82e241a8_gpt-5.4_wzp6yqhg/repo/tests/test_exported_members.py.**
+
+/tmp/bugbash_feature-add-82e241a8_gpt-5.4_wzp6yqhg/repo/tests/test_exported_members.py (lines 1-80)
+
+<details>
+<summary>14 lines</summary>
+
+```
+1. import httpx
+2. 
+3. 
+4. def test_all_imports_are_exported() -> None:
+5.     included_private_members = ["__description__", "__title__", "__version__"]
+6.     assert httpx.__all__ == sorted(
+7.         (
+8.             member
+9.             for member in vars(httpx).keys()
+10.             if not member.startswith("_") or member in included_private_members
+11.         ),
+12.         key=str.casefold,
+13.     )
+14.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 37s</sub>
+
+### 💬 Copilot
+
+I’ve got the root cause now: `_api` exports `normalize_method`, and `httpx.__init__` star-imports it, but the top-level `__all__` forgot to include it. I’m adding a temporary reproducer in the export test file, then I’ll patch the manifest.
+
+---
+
+<sub>⏱️ 38s</sub>
+
+### ✅ `bash`
+
+**Ensure session state dir exists**
+
+$ mkdir -p /mnt/batch/tasks/workitems/adfv2-test_gen_rubric/job-1/894cabfe-abb6-400d-871c-e861a0f95852/wd/.copilot/session-state/26059807-8e0b-4ff8-bf87-460eec9e2fc9 && true
+
+```
+
+<exited with exit code 0>
+```
+
+
+---
+
+<sub>⏱️ 42s</sub>
+
+### ✅ `apply_patch`
+
+<details>
+<summary>Arguments</summary>
+
+```json
+"*** Begin Patch\n*** Add File: /mnt/batch/tasks/workitems/adfv2-test_gen_rubric/job-1/894cabfe-abb6-400d-871c-e861a0f95852/wd/.copilot/session-state/26059807-8e0b-4ff8-bf87-460eec9e2fc9/plan.md\n+1. Reproduce the export mismatch in the container with a focused temporary test.\n+2. Patch the top-level httpx export list so it matches the runtime namespace.\n+3. Run the requested tests, then remove all temporary test edits and rerun the required suite.\n*** Update File: /tmp/bugbash_feature-add-82e241a8_gpt-5.4_wzp6yqhg/repo/tests/test_exported_members.py\n@@\n import httpx\n \n \n+def test_normalize_method_is_exported() -> None:\n+    assert \"normalize_method\" in httpx.__all__\n+\n+\n def test_all_imports_are_exported() -> None:\n     included_private_members = [\"__description__\", \"__title__\", \"__version__\"]\n     assert httpx.__all__ == sorted(\n*** End Patch\n"
+```
+
+</details>
+
+```
+Added 1 file(s): /mnt/batch/tasks/workitems/adfv2-test_gen_rubric/job-1/894cabfe-abb6-400d-871c-e861a0f95852/wd/.copilot/session-state/26059807-8e0b-4ff8-bf87-460eec9e2fc9/plan.md
+Modified 1 file(s): /tmp/bugbash_feature-add-82e241a8_gpt-5.4_wzp6yqhg/repo/tests/test_exported_members.py
+```
+
+
+---
+
+<sub>⏱️ 45s</sub>
+
+### 💬 Copilot
+
+I added the temporary reproducer. Next I’m running just that test to confirm the failure before touching the package code.
+
+---
+
+<sub>⏱️ 47s</sub>
+
+### ✅ `bash`
+
+**Run temporary export test in container**
+
+$ cd /tmp/bugbash_feature-add-82e241a8_gpt-5.4_wzp6yqhg/repo && docker exec bugbash-80e18fff bash -lc 'cd /repo && python3 -m pytest tests/test_exported_members.py::test_normalize_method_is_exported -xvs'
+
+<details>
+<summary>18 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.9.25, pytest-8.4.1, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+plugins: anyio-4.12.1
+collecting ... collected 1 item
+
+tests/test_exported_members.py::test_normalize_method_is_exported FAILED
+
+=================================== FAILURES ===================================
+______________________ test_normalize_method_is_exported _______________________
+
+    def test_normalize_method_is_exported() -> None:
+>       assert "normalize_method" in httpx.__all__
+E       AssertionError: assert 'normalize_method' in ['__description__', '__title__', '__version__', 'ASGITransport', 'AsyncBaseTransport', 'AsyncByteStream', ...]
+E        +  where ['__description__', '__title__', '__version__', 'ASGITransport', 'AsyncBaseTransport', 'AsyncByteStream', ...] = httpx.__all__
+
+tests/test_exported_members.py:5: AssertionError
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+============================== 1 failed in 0.11s ===============================
+<exited with exit code 1>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 50s</sub>
+
+### 💬 Copilot
+
+The reproducer fails exactly as expected. I’m making the minimal fix now by adding the missing symbol to `httpx.__all__` in sorted order.
+
+---
+
+<sub>⏱️ 50s</sub>
+
+### ✅ `apply_patch`
+
+<details>
+<summary>Arguments</summary>
+
+```json
+"*** Begin Patch\n*** Update File: /tmp/bugbash_feature-add-82e241a8_gpt-5.4_wzp6yqhg/repo/httpx/__init__.py\n@@\n     \"main\",\n     \"MockTransport\",\n     \"NetRCAuth\",\n+    \"normalize_method\",\n     \"NetworkError\",\n     \"options\",\n*** End Patch\n"
+```
+
+</details>
+
+```
+Modified 1 file(s): /tmp/bugbash_feature-add-82e241a8_gpt-5.4_wzp6yqhg/repo/httpx/__init__.py
+```
+
+
+---
+
+<sub>⏱️ 59s</sub>
+
+### ✅ `bash`
+
+**Run verification and requested tests**
+
+$ cd /tmp/bugbash_feature-add-82e241a8_gpt-5.4_wzp6yqhg/repo && docker exec bugbash-80e18fff bash -lc 'cd /repo && python3 -m pytest tests/test_exported_members.py::test_normalize_method_is_exported tests/test_exported_members.py::test_all_imports_are_exported tests/test_timeouts.py::test_write_timeout[trio] -xvs'
+
+<details>
+<summary>35 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.9.25, pytest-8.4.1, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+plugins: anyio-4.12.1
+collecting ... collected 3 items
+
+tests/test_exported_members.py::test_normalize_method_is_exported PASSED
+tests/test_exported_members.py::test_all_imports_are_exported FAILED
+
+=================================== FAILURES ===================================
+________________________ test_all_imports_are_exported _________________________
+
+    def test_all_imports_are_exported() -> None:
+        included_private_members = ["__description__", "__title__", "__version__"]
+>       assert httpx.__all__ == sorted(
+            (
+                member
+                for member in vars(httpx).keys()
+                if not member.startswith("_") or member in included_private_members
+            ),
+            key=str.casefold,
+        )
+E       AssertionError: assert ['__descripti...eStream', ...] == ['__descripti...eStream', ...]
+E         
+E         At index 36 diff: 'normalize_method' != 'NetworkError'
+E         
+E         Full diff:
+E           [
+E               '__description__',
+E               '__title__',...
+E         
+E         ...Full output truncated (71 lines hidden), use '-vv' to show
+
+tests/test_exported_members.py:10: AssertionError
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+========================= 1 failed, 1 passed in 0.07s ==========================
+<exited with exit code 1>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 3s</sub>
+
+### 💬 Copilot
+
+One small follow-up: the export list is also required to stay casefold-sorted, so I’m moving the entry to the correct alphabetical spot.
+
+---
+
+<sub>⏱️ 1m 3s</sub>
+
+### ✅ `apply_patch`
+
+<details>
+<summary>Arguments</summary>
+
+```json
+"*** Begin Patch\n*** Update File: /tmp/bugbash_feature-add-82e241a8_gpt-5.4_wzp6yqhg/repo/httpx/__init__.py\n@@\n     \"main\",\n     \"MockTransport\",\n     \"NetRCAuth\",\n-    \"normalize_method\",\n     \"NetworkError\",\n+    \"normalize_method\",\n     \"options\",\n*** End Patch\n"
+```
+
+</details>
+
+```
+Modified 1 file(s): /tmp/bugbash_feature-add-82e241a8_gpt-5.4_wzp6yqhg/repo/httpx/__init__.py
+```
+
+
+---
+
+<sub>⏱️ 1m 7s</sub>
+
+### ✅ `bash`
+
+**Rerun verification and requested tests**
+
+$ cd /tmp/bugbash_feature-add-82e241a8_gpt-5.4_wzp6yqhg/repo && docker exec bugbash-80e18fff bash -lc 'cd /repo && python3 -m pytest tests/test_exported_members.py::test_normalize_method_is_exported tests/test_exported_members.py::test_all_imports_are_exported tests/test_timeouts.py::test_write_timeout[trio] -xvs'
+
+<details>
+<summary>15 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.9.25, pytest-8.4.1, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+plugins: anyio-4.12.1
+collecting ... collected 3 items
+
+tests/test_exported_members.py::test_normalize_method_is_exported PASSED
+tests/test_exported_members.py::test_all_imports_are_exported PASSED
+tests/test_timeouts.py::test_write_timeout[trio] INFO:     Started server process [43]
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+PASSEDINFO:     Shutting down
+INFO:     Finished server process [43]
+
+
+============================== 3 passed in 0.24s ===============================
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 11s</sub>
+
+### 💬 Copilot
+
+The fix is good with the temporary reproducer in place. I’m now removing all test edits exactly as requested, then rerunning the required test commands against the final patch shape.
+
+---
+
+<sub>⏱️ 1m 12s</sub>
+
+### ✅ `bash`
+
+**Revert temporary test changes**
+
+$ cd /tmp/bugbash_feature-add-82e241a8_gpt-5.4_wzp6yqhg/repo && git checkout -- tests/test_exported_members.py && git --no-pager diff -- tests/test_exported_members.py
+
+```
+
+<exited with exit code 0>
+```
+
+
+---
+
+<sub>⏱️ 1m 16s</sub>
+
+### ✅ `bash`
+
+**Run final required tests in container**
+
+$ cd /tmp/bugbash_feature-add-82e241a8_gpt-5.4_wzp6yqhg/repo && docker exec bugbash-80e18fff bash -lc 'cd /repo && python3 -m pytest tests/test_exported_members.py::test_all_imports_are_exported tests/test_timeouts.py::test_write_timeout[trio] -xvs'
+
+<details>
+<summary>14 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.9.25, pytest-8.4.1, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+plugins: anyio-4.12.1
+collecting ... collected 2 items
+
+tests/test_exported_members.py::test_all_imports_are_exported PASSED
+tests/test_timeouts.py::test_write_timeout[trio] INFO:     Started server process [53]
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+PASSEDINFO:     Shutting down
+INFO:     Finished server process [53]
+
+
+============================== 2 passed in 0.24s ===============================
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 21s</sub>
+
+### 💬 Copilot
+
+Everything passes with the temporary test removed. I’m capturing the final diff now so the remaining patch is just the bug fix.
+
+---
+
+<sub>⏱️ 1m 22s</sub>
+
+### ✅ `bash`
+
+**Show final repository diff**
+
+$ cd /tmp/bugbash_feature-add-82e241a8_gpt-5.4_wzp6yqhg/repo && git --no-pager diff
+
+<details>
+<summary>13 lines</summary>
+
+```diff
+diff --git a/httpx/__init__.py b/httpx/__init__.py
+index 6322504..5a7cdfe 100644
+--- a/httpx/__init__.py
++++ b/httpx/__init__.py
+@@ -64,6 +64,7 @@ __all__ = [
+     "MockTransport",
+     "NetRCAuth",
+     "NetworkError",
++    "normalize_method",
+     "options",
+     "patch",
+     "PoolTimeout",
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 22s</sub>
+
+### ✅ `bash`
+
+**Check final repo status**
+
+$ cd /tmp/bugbash_feature-add-82e241a8_gpt-5.4_wzp6yqhg/repo && git --no-pager status --short
+
+```
+M httpx/__init__.py
+?? final_prompt.txt
+<exited with exit code 0>
+```
+
+
+---
+
+<sub>⏱️ 1m 27s</sub>
+
+### 💬 Copilot
+
+Fixed the public API mismatch by adding `normalize_method` to `httpx.__all__` in `httpx/__init__.py`, so the top-level export manifest now matches the symbols actually available on the `httpx` namespace.
+
+Final patch:
+```diff
+diff --git a/httpx/__init__.py b/httpx/__init__.py
+index 6322504..5a7cdfe 100644
+--- a/httpx/__init__.py
++++ b/httpx/__init__.py
+@@ -64,6 +64,7 @@ __all__ = [
+     "MockTransport",
+     "NetRCAuth",
+     "NetworkError",
++    "normalize_method",
+     "options",
+     "patch",
+     "PoolTimeout",
+```
+
+---
+
+<sub>Generated by [GitHub Copilot CLI](https://github.com/features/copilot/cli)</sub>

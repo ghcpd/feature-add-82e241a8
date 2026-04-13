@@ -1,0 +1,51 @@
+You are an expert software engineer working in a repository to fix a reported issue.
+
+Your task is to read the issue description, inspect the relevant code and tests, and implement the smallest correct patch.
+
+## Repository
+- Repo: encode/httpx
+- Local repo: /tmp/bugbash_feature-add-82e241a8_gpt-5.4_wzp6yqhg/repo  (read & edit files here)
+- Docker container: bugbash-80e18fff  (test here, repo mounted at /repo)
+
+## Problem Statement
+After upgrading to the latest version of httpx, I'm getting an inconsistency in the package's public API surface. When I try to inspect what's available via `httpx.__all__`, I notice it doesn't match what's actually accessible from the `httpx` namespace. Specifically, there seem to be names that I can access as `httpx.<something>` that aren't listed in `__all__`.
+
+I noticed this because I have a script that audits imported packages by comparing `dir(module)` / `vars(module)` with `module.__all__` to generate documentation, and it started flagging httpx as having undeclared public symbols.
+
+I'm on Python 3.9, httpx 0.28.x. Not sure if this is a packaging issue or something introduced in a recent update. Could it be that a new utility was added somewhere but the top-level package manifest wasn't updated? Or maybe it's some import machinery thing I'm not understanding.
+
+It's not breaking my actual HTTP requests, but it feels like the package metadata is out of sync, which could cause issues for tooling that relies on `__all__` being accurate (like linters, autocomplete engines, or documentation generators).
+
+Has anyone else noticed this? Is `__all__` supposed to be a complete listing of the public API?
+
+## Setup (if needed)
+```bash
+docker exec bugbash-80e18fff bash -c "cd /repo && pip install -e ."
+```
+
+## Testing
+Files are bind-mounted — edits in /tmp/bugbash_feature-add-82e241a8_gpt-5.4_wzp6yqhg/repo are immediately visible
+in the container. No sync step is needed.
+```bash
+docker exec bugbash-80e18fff bash -c "cd /repo && python3 -m pytest tests/test_exported_members.py::test_all_imports_are_exported tests/test_timeouts.py::test_write_timeout[trio] -xvs"
+```
+
+## Workflow
+1. **Explore**: Read and explore the local repo at /tmp/bugbash_feature-add-82e241a8_gpt-5.4_wzp6yqhg/repo.
+2. **Root Cause**: Analyze the problem statement to identify the root cause.
+3. **Write a Verification Test**: Write a small focused test that reproduces the bug.
+   - The test should FAIL on the current code and PASS after your fix.
+   - Run the test to confirm it fails.
+4. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_feature-add-82e241a8_gpt-5.4_wzp6yqhg/repo.
+5. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+   docker exec bugbash-80e18fff bash -c "cd /repo && python3 -m pytest tests/test_exported_members.py::test_all_imports_are_exported tests/test_timeouts.py::test_write_timeout[trio] -xvs"
+6. **Iterate** until all tests pass.
+7. **Remove Your Verification Test**: Revert ALL test changes.
+   Use `git checkout -- <test_file>` in /tmp/bugbash_feature-add-82e241a8_gpt-5.4_wzp6yqhg/repo to revert each test file.
+8. **Final Patch**: Run `cd /tmp/bugbash_feature-add-82e241a8_gpt-5.4_wzp6yqhg/repo && git diff` to output the final patch
+   (bug fix only, no test additions).
+
+IMPORTANT:
+- Only modify files necessary to fix the bug.
+- The verification test is for development only — remove it before the final patch.
+- Ensure ALL existing tests still pass.
